@@ -29,7 +29,7 @@ class ImageService
      */
     public function processBandCoverImage(UploadedFile $file): array
     {
-        $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+        $filename = Str::uuid() . '.jpg'; // every variant below is re-encoded as JPEG
         
         // Process original image
         $image = $this->manager->read($file);

@@ -8,6 +8,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\URL;
 
 class BandInvitationMail extends Mailable
 {
@@ -40,7 +41,9 @@ class BandInvitationMail extends Mailable
             with: [
                 'bandName' => $this->invitation->band->name,
                 'role' => $this->invitation->role,
-                'acceptUrl' => route('invitations.accept', $this->invitation->token, ['redirect_from' => encrypt('email')]),
+                // Signed, unlike the link shown to band admins: opening this one proves the
+                // visitor can read this inbox, so it also verifies their email address.
+                'acceptUrl' => URL::signedRoute('invitations.accept', ['token' => $this->invitation->token]),
                 'expiresAt' => $this->invitation->expires_at->format('F j, Y'),
             ],
         );

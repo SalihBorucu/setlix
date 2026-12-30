@@ -9,24 +9,15 @@ use App\Models\Band;
 use App\Models\Song;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Http\Request;
 use App\Services\SongFileService;
 use App\Models\SongFile;
 
 class SongController extends Controller
 {
-    protected SongFileService $fileService;
-
-    /**
-     * Create a new controller instance.
-     */
-    public function __construct(SongFileService $fileService)
+    public function __construct(private SongFileService $fileService)
     {
-        $this->middleware(['auth']);
-        $this->fileService = $fileService;
     }
 
     /**
@@ -37,16 +28,8 @@ class SongController extends Controller
         $this->authorize('view', $band);
 
         return Inertia::render('Songs/Index', [
-            'band' => $band->load('members'),
-            'songs' => $band->songs()
-                ->with('files')
-                ->orderBy('name')
-                ->get()
-                ->map(function ($song) {
-                    return array_merge($song->toArray(), [
-                        'formatted_duration' => $song->formatted_duration,
-                    ]);
-                }),
+            'band' => $band,
+            'songs' => $band->songs()->with('files')->orderBy('name')->get(),
             'isAdmin' => $band->isAdmin(auth()->user())
         ]);
     }
@@ -66,31 +49,22 @@ class SongController extends Controller
     /**
      * Store a newly created song in storage.
      */
-    public function store(StoreSongRequest $request): RedirectResponse
+    public function store(StoreSongRequest $request, Band $band): RedirectResponse
     {
-        DB::beginTransaction();
-        if ($request->spotify_link) {
-            try {
-                $song = $request->importFromSpotify();
-                DB::commit();
-            } catch (\Exception $e) {
-                DB::rollBack();
-                return redirect()->back()->with('error', "There was an error importing this song. Please check the link and try again.");
-            }
-        } else {
-            try {
-                $song = $request->createSong($this->fileService);
-                DB::commit();
+        try {
+            $song = DB::transaction(fn () => $request->spotify_link
+                ? $request->importFromSpotify()
+                : $request->createSong($this->fileService));
+        } catch (\Exception $e) {
+            report($e);
 
-            } catch (\Exception $e) {
-                ray($e);
-                DB::rollBack();
-                return redirect()->back()->with('error', "There was an error creating this song. Please try again with different details.");
-            }
+            return redirect()->back()->with('error', $request->spotify_link
+                ? 'There was an error importing this song. Please check the link and try again.'
+                : 'There was an error creating this song. Please try again with different details.');
         }
 
         return redirect()->route('songs.show', [
-            'band' => $song->band_id,
+            'band' => $band->id,
             'song' => $song->id
         ]);
     }
@@ -124,7 +98,6 @@ class SongController extends Controller
     {
         $this->authorize('update', $band);
 
-        // Load the files relationship
         $song->load('files');
 
         return Inertia::render('Songs/Edit', [
@@ -172,52 +145,28 @@ class SongController extends Controller
         $this->authorize('update', $band);
 
         try {
-            DB::beginTransaction();
-            // Delete all associated files
-            foreach ($song->files as $file) {
-                $this->fileService->delete($file);
-            }
-
-            // remove from setlists
-            $setlistsForSong = $song->setlists()->get();
-            $setlistsToDelete = [];
-            foreach ($setlistsForSong as $setlist) {
-                if ($setlist->songs()->count() <= 1) {
-                    $setlistsToDelete[] = $setlist;
+            DB::transaction(function () use ($song) {
+                foreach ($song->files as $file) {
+                    $this->fileService->delete($file);
                 }
-            }
 
-            $song->setlists()->detach();
-            foreach ($setlistsToDelete as $setlist) {
-                $setlist->delete();
-            }
+                $setlists = $song->setlists->unique('id');
+                $song->setlists()->detach();
 
-            $song->delete();
+                foreach ($setlists as $setlist) {
+                    // A setlist that only contained this song has nothing left to play.
+                    $setlist->songs()->exists() ? $setlist->updateTotalDuration() : $setlist->delete();
+                }
 
-            DB::commit();
+                $song->delete();
+            });
         } catch (\Exception $e) {
-            DB::rollBack();
-
             report($e);
-            return redirect()->back()->with('error', "There was an error importing this song. Please try again later.");
+
+            return redirect()->back()->with('error', 'There was an error deleting this song. Please try again later.');
         }
 
         return redirect()->route('songs.index', ['band' => $band->id]);
-    }
-
-    /**
-     * Download the song's document.
-     */
-    public function downloadDocument(Band $band, Song $song, SongFile $file): mixed
-    {
-        $this->authorize('view', $band);
-
-        try {
-            $url = $this->fileService->getTemporaryUrl($file);
-            return redirect($url);
-        } catch (\Exception $e) {
-            return back()->with('error', 'Failed to generate download link.');
-        }
     }
 
     /**
@@ -244,18 +193,16 @@ class SongController extends Controller
             $songs[] = [
                 'name' => $song['name'],
                 'duration_seconds' => $song['duration_seconds'],
-                'artist' => $song['artist'],
-                'url' => $song['url'],
+                'artist' => $song['artist'] ?? null,
+                'url' => $song['url'] ?? null,
                 'band_id' => $band->id,
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
         }
 
-        $existingSongs = $band->songs;
-        $songs = array_filter($songs, function ($song) use ($existingSongs, $band) {
-            return !$existingSongs->where('name', $song['name'])->first();
-        });
+        $existingNames = $band->songs()->pluck('name')->flip();
+        $songs = array_filter($songs, fn ($song) => !$existingNames->has($song['name']));
 
         Song::insert($songs);
 

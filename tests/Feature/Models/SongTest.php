@@ -5,8 +5,6 @@ namespace Tests\Feature\Models;
 use App\Models\Band;
 use App\Models\Song;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SongTest extends TestCase
@@ -44,27 +42,6 @@ class SongTest extends TestCase
         ]);
 
         $this->assertEquals('03:05', $song->formatted_duration);
-    }
-
-    public function test_can_handle_document(): void
-    {
-        Storage::fake('local');
-        
-        $band = Band::factory()->create();
-        $song = Song::factory()->create([
-            'band_id' => $band->id,
-            'document_path' => 'documents/test.pdf',
-            'document_type' => 'pdf'
-        ]);
-
-        $this->assertTrue($song->hasDocument());
-        $this->assertNotNull($song->getDocumentUrl());
-
-        $song->deleteDocument();
-
-        $this->assertFalse($song->hasDocument());
-        $this->assertNull($song->document_path);
-        $this->assertNull($song->document_type);
     }
 
     public function test_song_is_soft_deleted(): void

@@ -44,7 +44,7 @@ class SpotifyService
         }
 
         // Handle just the ID
-        return $input;
+        return preg_match('/^[a-zA-Z0-9]+$/', $input) ? $input : '';
     }
 
     /**
@@ -95,7 +95,6 @@ class SpotifyService
         ]);
 
         if (!$response->successful()) {
-            // Log::error('Spotify Get Track API Error: ' . $response->body());
             throw new \Exception('Failed to get track details from Spotify. Status: ' . $response->status() . ' Body: ' . $response->body());
         }
 

@@ -5,8 +5,7 @@
             ✨ Interactive Score Viewer
         </h2>
         <p class="mt-2 text-lg text-gray-600">
-            Your Music, Your Key. Instantly.<br>
-            Forget manually transposing charts for every gig. Upload your scores, and our new viewer lets you transpose them on the spot. Change keys with a single click, ensuring every musician has the right chart, right when they need it.
+            Upload your scores and transpose them on the spot, so everyone has the right chart in the right key.
         </p>
         <div class="mt-8 flex flex-col sm:flex-row justify-center gap-8">
             <div class="flex-1">

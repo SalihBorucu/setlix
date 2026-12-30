@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onMounted} from 'vue';
+import { computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { DSButton, DSAlert } from '@/Components/UI';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
@@ -11,10 +11,6 @@ const props = defineProps({
 });
 
 const form = useForm({});
-
-onMounted(() => {
-    fbq('track', 'Lead');
-});
 
 const submit = () => {
     form.post(route('verification.send'));
@@ -37,7 +33,7 @@ const verificationLinkSent = computed(
                     Verify your email
                 </h2>
                 <p class="mt-2 text-sm text-neutral-600">
-                    Thanks for signing up! Please verify your email address to continue.
+                    You need a verified email address to invite band members.
                 </p>
             </div>
 
@@ -52,7 +48,7 @@ const verificationLinkSent = computed(
                 </DSAlert>
 
                 <p class="text-sm text-neutral-600">
-                    Before getting started, please verify your email address by clicking on the link we just emailed to you.
+                    Click the link in the email we sent when you signed up.
                     If you didn't receive the email, we will gladly send you another one.
                 </p>
 
@@ -68,7 +64,13 @@ const verificationLinkSent = computed(
                         <span v-else>Resend Verification Email</span>
                     </DSButton>
 
-                    <div class="text-center">
+                    <div class="text-center space-x-4">
+                        <Link
+                            :href="route('dashboard')"
+                            class="text-sm font-medium text-neutral-600 hover:text-neutral-900"
+                        >
+                            Back to dashboard
+                        </Link>
                         <Link
                             :href="route('logout')"
                             method="post"

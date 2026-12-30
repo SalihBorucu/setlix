@@ -55,7 +55,7 @@
                 <div class="item-header">
                     <span class="item-title">
                         @if($item->type === 'song')
-                            {{ $loop->iteration }}. {{ $item->song->name }}
+                            {{ $loop->iteration }}. {{ $item->song?->name ?? $item->title }}
                         @else
                             {{ $item->title }}
                         @endif

@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Setlist;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\Models\Band;
+use Illuminate\Validation\Rule;
 
 class StoreSetlistRequest extends FormRequest
 {
@@ -12,9 +12,7 @@ class StoreSetlistRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // Get the band from the form data since we're creating a new setlist
-        $band = Band::findOrFail($this->band_id);
-        return $this->user()->can('update', $band);
+        return $this->user()->can('update', $this->route('band'));
     }
 
     /**
@@ -25,19 +23,23 @@ class StoreSetlistRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'band_id' => ['required', 'exists:bands,id'],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'items' => ['required', 'array', 'min:1'],
+            'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.type' => ['required', 'in:song,break'],
             // For songs
-            'items.*.song_id' => ['nullable', 'required_if:items.*.type,song', 'exists:songs,id'],
+            'items.*.song_id' => [
+                'nullable',
+                'required_if:items.*.type,song',
+                Rule::exists('songs', 'id')->where('band_id', $this->route('band')->id),
+            ],
             // For breaks
             'items.*.title' => ['nullable', 'required_if:items.*.type,break', 'string', 'max:255'],
             // Common fields
             'items.*.duration_seconds' => ['required', 'integer', 'min:1'],
             'items.*.notes' => ['nullable', 'string'],
-            'total_duration' => ['required', 'integer', 'min:1']
+            'total_duration' => ['required', 'integer', 'min:1'],
+            'target_duration_seconds' => ['nullable', 'integer', 'min:0'],
         ];
     }
 

@@ -77,7 +77,7 @@
         <div class="content">
             <p>Hello!</p>
 
-            <p>Thanks for signing up for Setlix! Please verify your email address to get started.</p>
+            <p>Thanks for signing up for Setlix! Please verify your email address so you can invite your bandmates.</p>
 
             <p>With Setlix, you'll be able to:</p>
 
@@ -85,7 +85,6 @@
                 <li>Create and manage bands</li>
                 <li>Build and organize setlists</li>
                 <li>Collaborate with band members</li>
-                <li>Access all features during your trial period</li>
             </ul>
 
             <p>Click the button below to verify your email address:</p>

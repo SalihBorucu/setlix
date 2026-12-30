@@ -3,9 +3,8 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { DSButton, DSCard, DSAlertModal } from '@/Components/UI'
 import PerformanceMode from '@/Components/Setlist/PerformanceMode.vue'
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import visitExternalLink from "@/Utilities/visitExternalLink.js";
-import axios from 'axios';
 import MusicFileButton from "@/Components/MusicFileButton.vue";
 import MicrophoneIcon from '@/Components/Icons/Instruments/microphone.svg';
 
@@ -60,16 +59,10 @@ const visitLyricsUrl = (song) => {
     return visitExternalLink(url, true);
 }
 
-const handleExportPdf = async () => {
-    try {
-        const response = await axios.get(route('setlists.export', [props.band.id, props.setlist.id]));
-        if (response.data.success && response.data.download_url) {
-            visitExternalLink(response.data.download_url, false, true);
-        }
-    } catch (error) {
-        console.error('Error exporting PDF:', error);
-    }
-};
+// Served as an attachment, so the browser downloads it and stays on this page.
+const exportPdf = () => {
+    window.location.href = route('setlists.export', [props.band.id, props.setlist.id])
+}
 </script>
 
 <template>
@@ -120,7 +113,7 @@ const handleExportPdf = async () => {
                     <DSButton
                         variant="secondary"
                         class="w-full sm:w-auto"
-                        @click="handleExportPdf"
+                        @click="exportPdf"
                     >
                         <svg class="-ml-0.5 mr-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />

@@ -13,24 +13,16 @@ use Inertia\Response;
 class SetlistController extends Controller
 {
     /**
-     * Create a new controller instance.
-     */
-    public function __construct()
-    {
-        $this->middleware(['auth']);
-    }
-
-    /**
      * Display a listing of the band's setlists.
      */
     public function index(Band $band): Response
     {
         $this->authorize('view', $band);
 
-        $setlists = $band->setlists()->latest()->with('items')->get();
+        $setlists = $band->setlists()->latest()->with('items:id,setlist_id,type')->get();
 
         return Inertia::render('Setlists/Index', [
-            'band' => $band->load('members'),
+            'band' => $band,
             'setlists' => $setlists,
             'isAdmin' => $band->isAdmin(auth()->user())
         ]);
@@ -52,30 +44,19 @@ class SetlistController extends Controller
     /**
      * Store a newly created setlist in storage.
      */
-    public function store(StoreSetlistRequest $request): RedirectResponse
+    public function store(StoreSetlistRequest $request, Band $band): RedirectResponse
     {
-        $setlist = Setlist::create([
-            'band_id' => $request->band_id,
+        $setlist = $band->setlists()->create([
             'name' => $request->name,
             'description' => $request->description,
             'target_duration' => $request->target_duration_seconds,
             'total_duration' => $request->total_duration
         ]);
 
-        // Create setlist items
-        foreach ($request->items as $index => $item) {
-            $setlist->items()->create([
-                'type' => $item['type'],
-                'song_id' => $item['song_id'] ?? null,
-                'title' => $item['title'] ?? null,
-                'duration_seconds' => $item['duration_seconds'],
-                'notes' => $item['notes'] ?? null,
-                'order' => $index
-            ]);
-        }
+        $setlist->replaceItems($request->validated('items'));
 
         return redirect()->route('setlists.show', [
-            'band' => $setlist->band_id,
+            'band' => $band->id,
             'setlist' => $setlist->id
         ]);
     }
@@ -138,20 +119,7 @@ class SetlistController extends Controller
             'total_duration' => $request->total_duration
         ]);
 
-        // Remove existing items
-        $setlist->items()->delete();
-
-        // Create new items
-        foreach ($request->items as $index => $item) {
-            $setlist->items()->create([
-                'type' => $item['type'],
-                'song_id' => $item['song_id'] ?? null,
-                'title' => $item['title'] ?? null,
-                'duration_seconds' => $item['duration_seconds'],
-                'notes' => $item['notes'] ?? null,
-                'order' => $index
-            ]);
-        }
+        $setlist->replaceItems($request->validated('items'));
 
         return redirect()->route('setlists.show', [
             'band' => $band->id,
@@ -174,16 +142,7 @@ class SetlistController extends Controller
             'total_duration' => $setlist->total_duration,
         ]);
 
-        foreach ($setlist->items()->orderBy('order')->get() as $item) {
-            $copy->items()->create([
-                'type' => $item->type,
-                'song_id' => $item->song_id,
-                'title' => $item->title,
-                'duration_seconds' => $item->duration_seconds,
-                'notes' => $item->notes,
-                'order' => $item->order,
-            ]);
-        }
+        $copy->replaceItems($setlist->items);
 
         return redirect()->route('setlists.show', [
             'band' => $band->id,
@@ -209,14 +168,14 @@ class SetlistController extends Controller
      */
     public function makePublic(Band $band, Setlist $setlist): JsonResponse
     {
+        $this->authorize('update', $band);
+
         if (!$setlist->target_duration) {
             return response()->json([
                 'message' => 'Setlist must have a target duration to be shared with clients. Make sure the target duration is saved before sharing.',
                 'setlist' => $setlist
             ], 400);
         }
-
-        $this->authorize('update', $band);
 
         $setlist->update([
             'is_public' => true,

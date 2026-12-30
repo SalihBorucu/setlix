@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Band;
 
+use App\Rules\NoLinks;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreBandRequest extends FormRequest
 {
@@ -23,7 +23,7 @@ class StoreBandRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', new NoLinks], // goes into invitation emails
             'description' => ['nullable', 'string', 'max:1000'],
             'cover_image' => [
                 'nullable',

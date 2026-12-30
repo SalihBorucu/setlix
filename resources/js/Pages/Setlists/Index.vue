@@ -1,10 +1,8 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { DSButton, DSCard, DSAlertModal, DSTooltip } from '@/Components/UI'
+import { DSButton, DSCard, DSAlertModal } from '@/Components/UI'
 import { ref } from 'vue'
-import { usePage } from '@inertiajs/vue3'
-import { computed } from 'vue'
 
 const props = defineProps({
     band: {
@@ -19,15 +17,6 @@ const props = defineProps({
         type: Boolean,
         required: true
     }
-})
-
-const page = usePage()
-const trial = computed(() => page.props.trial || {})
-
-// Trial limit check
-const canAddSetlists = computed(() => {
-    if (trial.value?.isSubscribed) return true
-    return props.setlists.length < 3
 })
 
 const deleteModal = ref(null)
@@ -95,18 +84,7 @@ const formatDuration = (seconds) => {
                         </DSButton>
                     </Link>
                     <template v-if="isAdmin">
-                        <DSTooltip v-if="!canAddSetlists">
-                            <DSButton variant="primary" class="w-full sm:w-auto" disabled>
-                                <svg class="-ml-0.5 mr-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                                </svg>
-                                Create New Setlist
-                            </DSButton>
-                            <template #content>
-                                Free trial allows maximum 3 setlists. Please subscribe to add more.
-                            </template>
-                        </DSTooltip>
-                        <Link v-else :href="route('setlists.create', band.id)">
+                        <Link :href="route('setlists.create', band.id)">
                             <DSButton variant="primary" class="w-full sm:w-auto">
                                 <svg class="-ml-0.5 mr-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -129,15 +107,7 @@ const formatDuration = (seconds) => {
                     <p class="mt-1 text-sm text-neutral-500">Get started by creating your first setlist.</p>
                     <div class="mt-6">
                         <template v-if="isAdmin">
-                            <DSTooltip v-if="!canAddSetlists">
-                                <DSButton variant="primary" disabled>
-                                    Create Your First Setlist
-                                </DSButton>
-                                <template #content>
-                                    Free trial allows maximum 3 setlists. Please subscribe to add more.
-                                </template>
-                            </DSTooltip>
-                            <Link v-else :href="route('setlists.create', band.id)">
+                            <Link :href="route('setlists.create', band.id)">
                                 <DSButton variant="primary">
                                     Create Your First Setlist
                                 </DSButton>
@@ -174,21 +144,7 @@ const formatDuration = (seconds) => {
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                                         </svg>
                                     </Link>
-                                    <DSTooltip v-if="!canAddSetlists">
-                                        <button
-                                            class="text-neutral-300 cursor-not-allowed"
-                                            disabled
-                                        >
-                                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                            </svg>
-                                        </button>
-                                        <template #content>
-                                            Free trial allows maximum 3 setlists. Please subscribe to add more.
-                                        </template>
-                                    </DSTooltip>
                                     <button
-                                        v-else
                                         @click="duplicateSetlist(setlist)"
                                         class="text-neutral-400 hover:text-neutral-500"
                                         title="Duplicate"

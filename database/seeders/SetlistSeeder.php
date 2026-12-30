@@ -59,8 +59,7 @@ class SetlistSeeder extends Seeder
                 }
 
                 // Update total duration
-                $setlist->total_duration = $setlist->calculateTotalDuration();
-                $setlist->save();
+                $setlist->updateTotalDuration();
             }
         }
     }

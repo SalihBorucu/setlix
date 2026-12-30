@@ -23,17 +23,9 @@ services:
       - setlix_mysql:/var/lib/mysql
     networks:
       - setlix-net
-  redis:
-    image: redis:alpine
-    volumes:
-      - setlix_redis:/data
-    networks:
-      - setlix-net
 networks:
   setlix-net:
     driver: "bridge"
 volumes:
-  setlix_redis:
-    driver: "local"
   setlix_mysql:
       driver: "local"
