@@ -1,13 +1,11 @@
 <script setup>
-import {nextTick, onMounted, onUnmounted, ref} from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { Link, usePage, router } from '@inertiajs/vue3'
-import { DSButton } from '@/Components/UI'
-import TrialStatusBanner from '@/Components/UI/TrialStatusBanner.vue'
 import { FlashMessage } from '@/Components/UI'
 import axios from 'axios'
 
 const showingNavigationDropdown = ref(false)
-const { auth } = usePage().props
+const { auth, supportUrl } = usePage().props
 
 const handleLogout = async () => {
     try {
@@ -31,7 +29,6 @@ const bandNavigation = [
 
 const userNavigation = [
     { name: 'Your Profile', href: route('profile.edit') },
-    { name: 'Subscriptions', href: route('subscription.index') },
     { name: 'Sign out', action: handleLogout }
 ]
 
@@ -280,9 +277,6 @@ onUnmounted(() => {
             </div>
         </nav>
 
-        <!-- Add this right after the navigation bar -->
-        <TrialStatusBanner :band-id="currentBandId" />
-
         <!-- Page Content -->
         <main class="py-10">
             <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
@@ -299,5 +293,10 @@ onUnmounted(() => {
                 </div>
             </div>
         </main>
+
+        <footer v-if="supportUrl" class="pb-10 text-center text-sm text-neutral-500">
+            Setlix is free. If it helps your band,
+            <a :href="supportUrl" target="_blank" rel="noopener" class="font-medium text-primary-600 hover:text-primary-700">buy me a coffee ☕</a>
+        </footer>
     </div>
 </template>

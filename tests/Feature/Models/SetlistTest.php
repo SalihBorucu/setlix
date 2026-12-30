@@ -38,7 +38,10 @@ class SetlistTest extends TestCase
 
         // Add songs to setlist
         foreach ($this->songs as $index => $song) {
-            $this->setlist->songs()->attach($song['id'], [
+            $this->setlist->items()->create([
+                'type' => 'song',
+                'song_id' => $song['id'],
+                'duration_seconds' => 180,
                 'order' => $index,
                 'notes' => "Note for song {$index}"
             ]);
@@ -101,7 +104,10 @@ class SetlistTest extends TestCase
             'duration_seconds' => 240 // 4 minutes
         ]);
         
-        $this->setlist->songs()->attach($newSong->id, [
+        $this->setlist->items()->create([
+            'type' => 'song',
+            'song_id' => $newSong->id,
+            'duration_seconds' => 240,
             'order' => 3
         ]);
 
@@ -118,7 +124,7 @@ class SetlistTest extends TestCase
         ]);
 
         // Verify relationships are maintained
-        $this->assertDatabaseHas('setlist_song', [
+        $this->assertDatabaseHas('setlist_items', [
             'setlist_id' => $this->setlist->id
         ]);
     }

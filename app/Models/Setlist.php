@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Setlist extends Model
 {
@@ -55,18 +57,44 @@ class Setlist extends Model
      */
     public function songs(): BelongsToMany
     {
-        return $this->belongsToMany(Song::class, 'setlist_song');
+        return $this->belongsToMany(Song::class, 'setlist_items')
+            ->withPivot('order', 'notes')
+            ->orderBy('setlist_items.order');
     }
 
     /**
-     * Calculate and update the total duration of the setlist.
+     * Recalculate the total duration from the items (songs and breaks).
      */
     public function updateTotalDuration(): void
     {
-        // Reload the songs relationship to get fresh data
-        $this->load('songs');
-        $this->total_duration = $this->songs->sum('duration_seconds');
-        $this->save();
+        $this->update(['total_duration' => $this->items()->sum('duration_seconds')]);
+    }
+
+    /**
+     * Replace every item, keeping the given order.
+     *
+     * @param  iterable<array<string, mixed>|SetlistItem>  $items
+     */
+    public function replaceItems(iterable $items): void
+    {
+        $now = now();
+
+        $rows = collect($items)->values()->map(fn ($item, int $order) => [
+            'setlist_id' => $this->id,
+            'type' => $item['type'],
+            'song_id' => $item['song_id'] ?? null,
+            'title' => $item['title'] ?? null,
+            'duration_seconds' => $item['duration_seconds'],
+            'notes' => $item['notes'] ?? null,
+            'order' => $order,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->all();
+
+        DB::transaction(function () use ($rows) {
+            SetlistItem::where('setlist_id', $this->id)->delete();
+            SetlistItem::insert($rows);
+        });
     }
 
     /**
@@ -80,13 +108,8 @@ class Setlist extends Model
         return sprintf('%d:%02d', $minutes, $seconds);
     }
 
-    public function items()
+    public function items(): HasMany
     {
         return $this->hasMany(SetlistItem::class)->orderBy('order');
-    }
-
-    public function calculateTotalDuration(): int
-    {
-        return $this->items()->sum('duration_seconds');
     }
 }

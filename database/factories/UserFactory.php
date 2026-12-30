@@ -29,6 +29,8 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             // All test users will have password 'password' for easy testing
             'password' => static::$password ??= Hash::make('password'),
+            'password_set' => true,
+            'is_trial' => true,
             'remember_token' => Str::random(10),
         ];
     }

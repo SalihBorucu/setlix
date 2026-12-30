@@ -2,11 +2,7 @@
 
 namespace App\Http\Requests\Song;
 
-use App\Models\Song;
-use App\Services\SongFileService;
-use App\Services\SpotifyService;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateSongRequest extends FormRequest
 {
@@ -15,7 +11,7 @@ class UpdateSongRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // Authorization handled in controller
+        return $this->user()->can('update', $this->route('band'));
     }
 
     /**
@@ -26,17 +22,15 @@ class UpdateSongRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'band_id' => ['required', 'exists:bands,id'],
             'name' => [
                 'required',
                 'max:255'
             ],
-            'duration_seconds' => ['required', 'min:0'],
+            'duration_seconds' => ['required', 'integer', 'min:0'],
             'notes' => ['nullable', 'string'],
-            'url' => ['nullable', 'url'],
+            'url' => ['nullable', 'url:http,https'],
             'artist' => ['nullable', 'string', 'max:255'],
             'bpm' => ['nullable', 'integer', 'min:0'],
-            // New file upload rules
             'files' => ['nullable', 'array', 'max:10'], // Max 10 files
             'files.*.type' => ['required_with:files', 'string', 'in:lyrics,notes,chords,tabs,sheet_music,other'],
             'files.*.instrument' => ['required_with:files', 'string'],

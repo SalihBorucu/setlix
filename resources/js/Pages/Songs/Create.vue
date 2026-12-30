@@ -1,7 +1,7 @@
 <script setup>
-import {Head, Link, useForm, usePage} from '@inertiajs/vue3'
+import {Head, Link, useForm} from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import {DSButton, DSInput, DSCard, DSAlert, DSTooltip} from '@/Components/UI'
+import {DSButton, DSInput, DSCard, DSAlert} from '@/Components/UI'
 import {computed, ref} from 'vue'
 import { DSDurationInput } from '@/Components/UI'
 import AddFileSection from "@/Pages/Songs/AddFileSection.vue";
@@ -14,7 +14,6 @@ const props = defineProps({
 })
 
 const form = useForm({
-    band_id: props.band.id,
     name: null,
     duration: null,
     duration_seconds: null,
@@ -64,14 +63,6 @@ const anyDataHasChanged = computed(() => {
     return !!form.name || !!form.duration || !!form.notes || !!form.url || !!form.artist || !!form.bpm
 });
 
-const page = usePage()
-const trial = computed(() => page.props.trial || {})
-
-// Trial limit check
-const canAddSongs = computed(() => {
-    if (trial.value?.isSubscribed) return true
-    return props.songs?.length < 10
-})
 </script>
 
 <template>

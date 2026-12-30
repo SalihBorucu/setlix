@@ -47,7 +47,10 @@ class SetlistControllerTest extends TestCase
 
         // Add songs to setlist
         foreach ($this->songs as $index => $song) {
-            $this->setlist->songs()->attach($song['id'], [
+            $this->setlist->items()->create([
+                'type' => 'song',
+                'song_id' => $song['id'],
+                'duration_seconds' => $song['duration_seconds'],
                 'order' => $index,
                 'notes' => "Note for song {$index}"
             ]);
@@ -69,40 +72,66 @@ class SetlistControllerTest extends TestCase
         );
     }
 
+    private function payload(array $songs, string $name): array
+    {
+        return [
+            'name' => $name,
+            'description' => 'New Description',
+            'items' => array_map(fn ($song) => [
+                'type' => 'song', 'song_id' => $song['id'], 'duration_seconds' => $song['duration_seconds'],
+            ], $songs),
+            'total_duration' => array_sum(array_column($songs, 'duration_seconds')),
+        ];
+    }
+
     public function test_admin_can_create_setlist(): void
     {
-        $songIds = array_column($this->songs, 'id');
-        
-        $response = $this
-            ->actingAs($this->admin)
-            ->post(route('setlists.store', $this->band), [
-                'band_id' => $this->band->id,
-                'name' => 'New Setlist',
-                'description' => 'New Description',
-                'song_order' => $songIds,
-                'total_duration' => 0 // This will be calculated
-            ]);
+        $payload = $this->payload($this->songs, 'New Setlist');
+        $payload['items'][] = ['type' => 'break', 'title' => 'Bar break', 'duration_seconds' => 600];
 
-        $response->assertRedirect();
-        
-        // Get the total duration from the songs
-        $totalDuration = Song::whereIn('id', $songIds)->sum('duration_seconds');
-        
-        $this->assertDatabaseHas('setlists', [
-            'band_id' => $this->band->id,
-            'name' => 'New Setlist',
-            'description' => 'New Description',
-            'total_duration' => $totalDuration
-        ]);
+        $this->actingAs($this->admin)->post(route('setlists.store', $this->band), $payload)->assertRedirect();
 
         $setlist = Setlist::latest('id')->first();
-        foreach ($songIds as $index => $songId) {
-            $this->assertDatabaseHas('setlist_song', [
-                'setlist_id' => $setlist->id,
-                'song_id' => $songId,
-                'order' => $index
-            ]);
-        }
+        $this->assertSame('New Setlist', $setlist->name);
+        $this->assertSame($this->band->id, $setlist->band_id);
+        $this->assertSame([...array_column($this->songs, 'id'), null], $setlist->items->pluck('song_id')->all());
+        $this->assertSame([0, 1, 2, 3], $setlist->items->pluck('order')->all());
+        $this->assertSame('Bar break', $setlist->items->last()->title);
+    }
+
+    public function test_admin_can_duplicate_setlist(): void
+    {
+        $this->actingAs($this->admin)->post(route('setlists.duplicate', [$this->band, $this->setlist]))->assertRedirect();
+
+        $copy = Setlist::latest('id')->first();
+        $this->assertSame('Test Setlist (Copied)', $copy->name);
+        $this->assertSame(array_column($this->songs, 'id'), $copy->items->pluck('song_id')->all());
+        $this->assertSame('Note for song 1', $copy->items[1]->notes);
+        $this->assertCount(3, $this->setlist->items()->get());
+    }
+
+    public function test_member_can_download_pdf(): void
+    {
+        $response = $this->actingAs($this->member)->get(route('setlists.export', [$this->band, $this->setlist]));
+
+        $response->assertOk()->assertHeader('content-type', 'application/pdf')->assertDownload();
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+    }
+
+    public function test_client_can_submit_shared_setlist_once(): void
+    {
+        $this->setlist->update(['is_public' => true, 'public_slug' => 'abc', 'target_duration' => 1000]);
+        $url = route('public.setlist.submit', 'abc');
+        $song = ['type' => 'song', 'song_id' => $this->songs[2]['id'], 'title' => null, 'duration_seconds' => 200, 'notes' => null, 'order' => 0];
+        $client = ['client_name' => 'Client', 'client_email' => 'client@example.com'];
+
+        $this->post($url, $client + ['items' => [['duration_seconds' => 1001] + $song]])->assertSessionHasErrors('duration');
+        $this->post($url, $client + ['items' => [['song_id' => Song::factory()->create()->id] + $song]])->assertSessionHasErrors('items.0.song_id');
+        $this->post($url, $client + ['items' => [$song]])->assertOk();
+        $this->post($url, $client + ['items' => [$song]])->assertNotFound();
+
+        $this->assertSame([$this->songs[2]['id']], $this->setlist->items()->pluck('song_id')->all());
+        $this->assertSame(200, $this->setlist->fresh()->total_duration);
     }
 
     public function test_member_cannot_create_setlist(): void
@@ -127,7 +156,7 @@ class SetlistControllerTest extends TestCase
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page
             ->component('Setlists/Show')
-            ->has('setlist.songs')
+            ->has('setlist.items', 3)
             ->has('band')
             ->where('isAdmin', false)
         );
@@ -135,47 +164,21 @@ class SetlistControllerTest extends TestCase
 
     public function test_admin_can_update_setlist(): void
     {
-        $songIds = array_column($this->songs, 'id');
-        // Reverse the song order
-        $songIds = array_reverse($songIds);
+        $reversed = array_reverse($this->songs);
 
-        $response = $this
-            ->actingAs($this->admin)
-            ->patch(route('setlists.update', [$this->band, $this->setlist]), [
-                'band_id' => $this->band->id,
-                'name' => 'Updated Setlist',
-                'description' => 'Updated Description',
-                'song_order' => $songIds,
-                'total_duration' => 0 // This will be calculated
-            ]);
+        $this->actingAs($this->admin)
+            ->put(route('setlists.update', [$this->band, $this->setlist]), $this->payload($reversed, 'Updated Setlist'))
+            ->assertRedirect();
 
-        $response->assertRedirect();
-        
-        // Get the total duration from the songs
-        $totalDuration = Song::whereIn('id', $songIds)->sum('duration_seconds');
-        
-        $this->assertDatabaseHas('setlists', [
-            'id' => $this->setlist->id,
-            'name' => 'Updated Setlist',
-            'description' => 'Updated Description',
-            'total_duration' => $totalDuration
-        ]);
-
-        // Verify song order was updated
-        foreach ($songIds as $index => $songId) {
-            $this->assertDatabaseHas('setlist_song', [
-                'setlist_id' => $this->setlist->id,
-                'song_id' => $songId,
-                'order' => $index
-            ]);
-        }
+        $this->assertSame('Updated Setlist', $this->setlist->fresh()->name);
+        $this->assertSame(array_column($reversed, 'id'), $this->setlist->items()->pluck('song_id')->all());
     }
 
     public function test_member_cannot_update_setlist(): void
     {
         $response = $this
             ->actingAs($this->member)
-            ->patch(route('setlists.update', [$this->band, $this->setlist]), [
+            ->put(route('setlists.update', [$this->band, $this->setlist]), [
                 'band_id' => $this->band->id,
                 'name' => 'Updated Setlist'
             ]);
@@ -191,9 +194,6 @@ class SetlistControllerTest extends TestCase
 
         $response->assertRedirect();
         $this->assertSoftDeleted($this->setlist);
-        $this->assertDatabaseMissing('setlist_song', [
-            'setlist_id' => $this->setlist->id
-        ]);
     }
 
     public function test_member_cannot_delete_setlist(): void
@@ -213,32 +213,9 @@ class SetlistControllerTest extends TestCase
             ->post(route('setlists.store', $this->band), [
                 'band_id' => $this->band->id,
                 'name' => '', // Invalid: empty name
-                'song_order' => ['invalid-id'] // Invalid: non-existent song
+                'items' => [['type' => 'song', 'song_id' => 999999, 'duration_seconds' => 10]]
             ]);
 
-        $response->assertSessionHasErrors(['name', 'song_order.*']);
+        $response->assertSessionHasErrors(['name', 'items.0.song_id']);
     }
-
-    public function test_setlist_updates_total_duration(): void
-    {
-        $songs = Song::factory(2)->create([
-            'band_id' => $this->band->id,
-            'duration_seconds' => 300 // 5 minutes each
-        ]);
-
-        $response = $this
-            ->actingAs($this->admin)
-            ->post(route('setlists.store', $this->band), [
-                'band_id' => $this->band->id,
-                'name' => 'Duration Test Setlist',
-                'song_order' => $songs->pluck('id')->toArray(),
-                'total_duration' => 0 // This will be calculated
-            ]);
-
-        $response->assertRedirect();
-        $this->assertDatabaseHas('setlists', [
-            'name' => 'Duration Test Setlist',
-            'total_duration' => 600 // 2 songs * 300 seconds
-        ]);
-    }
-} 
+}

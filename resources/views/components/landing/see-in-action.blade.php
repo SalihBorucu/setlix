@@ -4,9 +4,8 @@
         <h2 class="text-3xl font-extrabold text-gray-900 sm:text-4xl mb-2">
             🎬 See Setlix in Action
         </h2>
-        <p class="text-lg text-sky-700 font-semibold mb-2">Watch How Easy Gig Prep Can Be</p>
         <p class="mb-8 text-gray-600">
-            A quick look at how Setlix transforms the way your band manages setlists, from building a set to performing on stage.
+            A quick look at Setlix, from building a set to playing it on stage.
         </p>
         {{-- Video Embed Placeholder --}}
         <div class="flex justify-center">

@@ -2,10 +2,10 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="lg:text-center">
             <h2 class="text-3xl font-extrabold text-gray-900 sm:text-4xl">
-                Designed for Function Bands, Wedding Bands & Gigging Musicians
+                For Function Bands, Wedding Bands & Anyone Who Gigs
             </h2>
             <p class="mt-4 max-w-2xl text-xl text-gray-500 lg:mx-auto">
-                If you're playing regular gigs, you know the struggle—last-minute setlist changes, lost notes, disorganized lyrics. Setlix keeps everything in one place so your band stays gig-ready.
+                If you play regular gigs, you know how it goes: last-minute setlist changes, lost notes, lyrics all over the place. Setlix puts it all in one spot.
             </p>
         </div>
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BandInvitation;
+use App\Rules\NoLinks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -22,7 +23,7 @@ class ProfileSetupController extends Controller
     public function update(Request $request)
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', new NoLinks],
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 

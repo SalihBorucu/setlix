@@ -5,14 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Setlix') }}</title>
+    <title>Setlix: free setlists for bands</title>
+    <meta name="description" content="A free app for bands to keep setlists, song notes, lyrics and charts in one place.">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-    <meta name="facebook-domain-verification" content="s7n7k9isn8hzddsbln3y97jb8iuxho" />
-
-    <!-- End Meta Pixel Code -->
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/landing.js'])
 </head>
@@ -29,9 +27,9 @@
                         </div>
                         <div class="flex items-center">
                             <a href="{{ route('blog.index') }}" class="ml-8 text-gray-700 hover:text-gray-900">Blog</a>
-                            <!-- Pricing and Support links: handle cross-page scroll/redirect; hidden on mobile -->
-                            <a href="#pricing" class="ml-8 text-gray-700 hover:text-gray-900 hidden sm:inline" id="nav-pricing">Pricing</a>
-                            <a href="#support" class="ml-8 text-gray-700 hover:text-gray-900 hidden sm:inline" id="nav-support">Support</a>
+                            <!-- Free and Support links: handle cross-page scroll/redirect; hidden on mobile -->
+                            <a href="#free" class="ml-8 text-gray-700 hover:text-gray-900 hidden sm:inline" id="nav-free">Free</a>
+                            <a href="#support" class="ml-8 text-gray-700 hover:text-gray-900 hidden sm:inline" id="nav-support">Help</a>
                         </div>
                     </div>
                     <div class="flex items-center">
@@ -54,35 +52,6 @@
         <main class="flex-1">
             {{ $slot }}
         </main>
-
-        <!-- Blog Showcase Section -->
-        {{--
-            This section displays the latest two blog posts.
-            Make sure to pass a $latestBlogs variable (array of blog objects) to this view.
-            Each blog should have: id, title, excerpt, and a route to its detail page.
-        --}}
-        @if(isset($latestBlogs) && count($latestBlogs) > 0)
-        <section class="bg-white py-12 border-t border-gray-200">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <h2 class="text-2xl font-bold text-gray-900 text-center mb-8">Latest from our Blog</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    @foreach($latestBlogs as $blog)
-                        <div class="p-6 bg-gray-50 rounded-lg shadow-sm flex flex-col justify-between">
-                            <div>
-                                <h3 class="text-xl font-semibold text-gray-800 mb-2">{{ $blog->title }}</h3>
-                                <p class="text-gray-600 mb-4">{{ $blog->excerpt }}</p>
-                            </div>
-                            <a href="{{ route('blog.show', $blog->id) }}" class="text-sky-600 hover:underline mt-auto">Read more &rarr;</a>
-                        </div>
-                    @endforeach
-                </div>
-                <div class="mt-8 text-center">
-                    <a href="{{ route('blog.index') }}" class="inline-block px-6 py-2 bg-sky-500 text-white rounded-md font-medium hover:bg-sky-600 transition">See all blogs</a>
-                </div>
-            </div>
-        </section>
-        @endif
-        <!-- End Blog Showcase Section -->
 
         <!-- Footer -->
         <footer class="bg-white border-t border-gray-200">
@@ -113,6 +82,11 @@
                     </a>
                 </div>
                 <!-- End Social Links -->
+                @if (config('app.support_url'))
+                    <div class="text-center text-sm mb-4">
+                        <a href="{{ config('app.support_url') }}" target="_blank" rel="noopener" class="text-sky-600 hover:underline">Buy me a coffee ☕</a>
+                    </div>
+                @endif
                 <div class="text-center text-gray-500 text-sm">
                     &copy; {{ date('Y') }} Setlix. All rights reserved.
                 </div>
@@ -133,10 +107,10 @@
         }
     }
     document.addEventListener('DOMContentLoaded', function() {
-        // Attach click handlers for Pricing and Support nav links
-        document.getElementById('nav-pricing').addEventListener('click', function(e) {
+        // Attach click handlers for Free and Support nav links
+        document.getElementById('nav-free').addEventListener('click', function(e) {
             e.preventDefault();
-            handleNavScroll('pricing');
+            handleNavScroll('free');
         });
         document.getElementById('nav-support').addEventListener('click', function(e) {
             e.preventDefault();
@@ -155,25 +129,6 @@
         }
     });
     </script>
-
-    <!-- Meta Pixel Code -->
-    <script>
-        !function(f,b,e,v,n,t,s)
-        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', '1452782776058339');
-        fbq('track', 'PageView');
-    </script>
-    <noscript>
-        <img height="1" width="1" style="display:none"
-                   src="https://www.facebook.com/tr?id=1452782776058339&ev=PageView&noscript=1"
-        />
-    </noscript>
 
 </body>
 </html>

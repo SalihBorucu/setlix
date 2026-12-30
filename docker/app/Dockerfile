@@ -17,7 +17,6 @@ RUN apt-get update \
        php8.2-mbstring php8.2-xml php8.2-curl php8.2-sqlite3 \
        php8.2-pdo php8.2-pdo-mysql php8.2-mysqli \
        php8.2-bcmath \
-       php-redis \
     && update-alternatives --set php /usr/bin/php8.2 \
     && php -r "readfile('http://getcomposer.org/installer');" | php -- --install-dir=/usr/bin/ --filename=composer \
     # Remove Lines

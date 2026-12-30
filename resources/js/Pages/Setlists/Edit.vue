@@ -27,7 +27,6 @@ const props = defineProps({
 })
 
 const form = useForm({
-    band_id: props.band.id,
     name: props.setlist.name,
     description: props.setlist.description,
     target_duration: props.setlist.target_duration,

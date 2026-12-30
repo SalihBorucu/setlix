@@ -17,9 +17,9 @@ return new class extends Migration
         Schema::create('subscription_items', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('subscription_id');
-            $table->string('stripe_id')->collation('utf8mb4_unicode_ci');
-            $table->string('stripe_product')->collation('utf8mb4_unicode_ci');
-            $table->string('stripe_price')->collation('utf8mb4_unicode_ci');
+            $table->string('stripe_id');
+            $table->string('stripe_product');
+            $table->string('stripe_price');
             $table->integer('quantity')->nullable();
             $table->timestamps();
 

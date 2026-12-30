@@ -23,7 +23,6 @@ const props = defineProps({
 })
 
 const form = useForm({
-    band_id: props.band.id,
     name: '',
     description: '',
     target_duration: null,

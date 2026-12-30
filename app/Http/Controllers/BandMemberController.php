@@ -6,20 +6,21 @@ use App\Mail\BandInvitationMail;
 use App\Models\Band;
 use App\Models\BandInvitation;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
-use App\Http\Requests\Band\AcceptBandInvitationRequest;
 
 class BandMemberController extends Controller
 {
     public function index(Band $band)
     {
         $this->authorize('view', $band);
+
+        $isAdmin = $band->isAdmin(auth()->user());
 
         return Inertia::render('Bands/Members/Index', [
             'band' => $band,
@@ -32,7 +33,8 @@ class BandMemberController extends Controller
                     'role' => $member->pivot->role,
                 ];
             }),
-            'pendingInvitations' => $band->invitations()
+            // Whoever holds an invitation link can use it, so these are for admins only.
+            'pendingInvitations' => ! $isAdmin ? [] : $band->invitations()
                 ->whereNull('accepted_at')
                 ->where('expires_at', '>', now())
                 ->get()
@@ -45,7 +47,7 @@ class BandMemberController extends Controller
                         'url' => route('invitations.accept', $invitation->token),
                     ];
                 }),
-            'isAdmin' => $band->members()->where('user_id', auth()->id())->first()->pivot->role === 'admin',
+            'isAdmin' => $isAdmin,
         ]);
     }
 
@@ -79,7 +81,11 @@ class BandMemberController extends Controller
         }
 
         // Check for existing invitation
-        if ($band->invitations()->where('email', $validated['email'])->whereNull('accepted_at')->exists()) {
+        if ($band->invitations()
+            ->where('email', $validated['email'])
+            ->whereNull('accepted_at')
+            ->where('expires_at', '>', now())
+            ->exists()) {
             return back()->withErrors(['email' => 'An invitation has already been sent to this email.']);
         }
 
@@ -103,6 +109,8 @@ class BandMemberController extends Controller
             'updated_at' => now(),
         ]);
 
+        // An expired or used invitation would block a new one (band_id + email is unique).
+        $band->invitations()->where('email', $validated['email'])->delete();
         $invitation = $band->invitations()->create($validated);
 
         // Send invitation email
@@ -116,7 +124,7 @@ class BandMemberController extends Controller
         $this->authorize('update', $band);
 
         // Prevent removing the last admin
-        if ($member->isAdminOf($band) && $band->members()->where('role', 'admin')->count() === 1) {
+        if ($band->isAdmin($member) && $band->admins()->count() === 1) {
             return back()->withErrors(['error' => 'Cannot remove the last admin.']);
         }
 
@@ -134,15 +142,68 @@ class BandMemberController extends Controller
         return back()->with('success', 'Invitation cancelled successfully.');
     }
 
-    public function acceptInvitation(AcceptBandInvitationRequest $request, string $token)
+    public function acceptInvitation(Request $request, string $token): RedirectResponse
     {
-        $result = $request->process($token);
+        $invitation = BandInvitation::with('band')
+            ->where('token', $token)
+            ->where('expires_at', '>', now())
+            ->firstOrFail();
+        $band = $invitation->band ?? abort(404);
 
-        if ($result['redirect'] === 'back') {
-            return back()->withErrors(['error' => $result['message']]);
+        $user = $request->user();
+
+        if (! $user) {
+            $invited = User::where('email', $invitation->email)->first();
+
+            // Band admins can see this link, so it must never log anyone in to an account that
+            // already has an owner. The one exception is the password-less account this same
+            // invitation created: link previews and mail scanners often open the link first.
+            $createdByThisInvitation = $invitation->accepted_at && $invited && ! $invited->password_set;
+
+            if ($invited && ! $createdByThisInvitation) {
+                return redirect()->guest(route('login'));
+            }
+
+            $user = $invited ?? $this->createInvitedUser($invitation);
+            Auth::login($user);
         }
 
-        return redirect($result['redirect'])
-            ->with($result['success'] ? 'success' : 'error', $result['message']);
+        if (strcasecmp($user->email, $invitation->email) !== 0) {
+            return redirect()->route('dashboard')
+                ->with('error', 'This invitation was sent to a different email address.');
+        }
+
+        // Only the emailed link is signed, so this visitor has access to the inbox.
+        if ($request->hasValidSignature() && ! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+        }
+
+        if (! $band->hasMember($user)) {
+            // Used once already, and they have since left or been removed.
+            abort_if($invitation->accepted_at !== null, 404);
+
+            DB::transaction(function () use ($band, $user, $invitation) {
+                $band->members()->attach($user, ['role' => $invitation->role]);
+                $invitation->update(['accepted_at' => now()]);
+            });
+        }
+
+        if (! $user->password_set) {
+            return redirect()->route('profile.complete')
+                ->with('success', "Welcome to {$band->name}! Please complete your profile setup.");
+        }
+
+        return redirect()->route('bands.show', $band)
+            ->with('success', "You are a member of {$band->name}.");
+    }
+
+    private function createInvitedUser(BandInvitation $invitation): User
+    {
+        return User::create([
+            'name' => Str::before($invitation->email, '@'), // until they complete their profile
+            'email' => $invitation->email,
+            'password' => Str::random(32),
+            'password_set' => false,
+        ]);
     }
 }

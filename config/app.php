@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Setlix'),
 
+    // "Buy me a coffee" page. The links are hidden while this is empty.
+    'support_url' => env('SUPPORT_URL'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

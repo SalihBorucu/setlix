@@ -15,7 +15,7 @@ class StoreSongRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // Authorization handled in controller
+        return $this->user()->can('update', $this->route('band'));
     }
 
     /**
@@ -27,20 +27,16 @@ class StoreSongRequest extends FormRequest
     {
         return [
             'spotify_link' => ['nullable', 'url'],
-            'band_id' => ['required', 'exists:bands,id'],
             'name' => [
                 'required_if:spotify_link,null',
                 'max:255',
-                Rule::unique('songs')->where(function ($query) {
-                    return $query->where('band_id', $this->band_id);
-                })
+                Rule::unique('songs')->where('band_id', $this->route('band')->id)
             ],
-            'duration_seconds' => ['required_if:spotify_link,null', 'min:0'],
+            'duration_seconds' => ['nullable', 'required_if:spotify_link,null', 'integer', 'min:0'],
             'notes' => ['nullable', 'string'],
-            'url' => ['nullable', 'url'],
+            'url' => ['nullable', 'url:http,https'],
             'artist' => ['nullable', 'string', 'max:255'],
             'bpm' => ['nullable', 'integer', 'min:0'],
-            // New file upload rules
             'files' => ['nullable', 'array', 'max:10'], // Max 10 files
             'files.*.type' => ['required_with:files', 'string', 'in:lyrics,notes,chords,tabs,sheet_music,other'],
             'files.*.instrument' => ['required_with:files', 'string'],
@@ -75,12 +71,7 @@ class StoreSongRequest extends FormRequest
         $service = new SpotifyService();
         $trackDetails = $service->getTrack($this->spotify_link);
 
-        $song = Song::create([
-            ...$trackDetails,
-            'band_id' => $this->band_id,
-        ]);
-
-        return $song;
+        return $this->route('band')->songs()->create($trackDetails);
     }
 
     /**
@@ -92,7 +83,7 @@ class StoreSongRequest extends FormRequest
         $files = $validated['files'] ?? [];
         unset($validated['files']);
 
-        $song = Song::create($validated);
+        $song = $this->route('band')->songs()->create($validated);
 
         // Handle file uploads
         if (!empty($files)) {

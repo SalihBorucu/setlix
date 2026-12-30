@@ -1,5 +1,4 @@
 <script setup>
-import {onMounted, ref} from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { DSButton, DSInput, DSForm, DSAlert } from '@/Components/UI'
 import ApplicationLogo from '@/Components/ApplicationLogo.vue'
@@ -9,6 +8,7 @@ const form = useForm({
     email: '',
     password: '',
     password_confirmation: '',
+    homepage: '', // honeypot, see RegisteredUserController
 })
 
 const submit = () => {
@@ -27,7 +27,7 @@ const submit = () => {
             <div class="text-center">
                 <ApplicationLogo />
                 <h2 class="mt-6 text-3xl font-display font-bold text-neutral-900">
-                    Start your journey
+                    Create your free account
                 </h2>
                 <p class="mt-2 text-sm text-neutral-600">
                     Already have an account?
@@ -89,6 +89,11 @@ const submit = () => {
                         required
                         autocomplete="new-password"
                     />
+
+                    <!-- Honeypot: invisible to people, filled in by bots -->
+                    <div class="absolute -left-[9999px]" aria-hidden="true">
+                        <input v-model="form.homepage" type="text" name="homepage" tabindex="-1" autocomplete="off" />
+                    </div>
 
                     <!-- Terms and Conditions -->
                     <div class="text-sm text-neutral-600">
