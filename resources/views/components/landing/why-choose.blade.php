@@ -2,10 +2,10 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center">
             <h2 class="text-3xl font-extrabold text-gray-900 sm:text-4xl">
-                The End of Lost Notes & Last-Minute Chaos
+                Why It Exists
             </h2>
             <p class="mt-4 text-lg text-gray-500">
-                Every gig, it's the same problem: someone loses their setlist, lyrics go missing, and song notes are nowhere to be found. Setlix fixes that.
+                Every gig, it's the same problem: someone loses their setlist, lyrics go missing, and song notes are nowhere to be found. Setlix was made to fix that.
             </p>
         </div>
 

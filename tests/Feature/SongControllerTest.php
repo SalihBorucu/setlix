@@ -55,7 +55,7 @@ class SongControllerTest extends TestCase
 
     public function test_admin_can_create_song(): void
     {
-        Storage::fake('local');
+        Storage::fake('s3');
         $file = UploadedFile::fake()->create('document.pdf', 100);
 
         $response = $this
@@ -66,7 +66,7 @@ class SongControllerTest extends TestCase
                 'duration_seconds' => 180,
                 'notes' => 'Test notes',
                 'url' => 'https://example.com',
-                'document' => $file
+                'files' => [['type' => 'notes', 'instrument' => 'guitar', 'file' => $file]]
             ]);
 
         $response->assertRedirect();
@@ -79,8 +79,8 @@ class SongControllerTest extends TestCase
         ]);
         
         $song = Song::latest('id')->first();
-        $this->assertNotNull($song->document_path);
-        Storage::disk('local')->assertExists($song->document_path);
+        $this->assertCount(1, $song->files);
+        Storage::disk('s3')->assertExists($song->files->first()->file_path);
     }
 
     public function test_member_cannot_create_song(): void
@@ -160,22 +160,4 @@ class SongControllerTest extends TestCase
 
         $response->assertForbidden();
     }
-
-    public function test_member_can_download_document(): void
-    {
-        Storage::fake('local');
-        $file = UploadedFile::fake()->create('test.pdf', 100);
-        $path = $file->store('documents');
-        
-        $this->song->update([
-            'document_path' => $path,
-            'document_type' => 'pdf'
-        ]);
-
-        $response = $this
-            ->actingAs($this->member)
-            ->get(route('songs.document', [$this->band, $this->song]));
-
-        $response->assertStatus(200);
-    }
-} 
+}

@@ -11,23 +11,6 @@ class BandControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_can_view_bands_index(): void
-    {
-        $user = User::factory()->create();
-        $band = Band::factory()->create();
-        $band->members()->attach($user, ['role' => 'member']);
-
-        $response = $this
-            ->actingAs($user)
-            ->get(route('bands.index'));
-
-        $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => $page
-            ->component('Bands/Index')
-            ->has('bands', 1)
-        );
-    }
-
     public function test_user_can_create_band(): void
     {
         $user = User::factory()->create();
@@ -140,7 +123,7 @@ class BandControllerTest extends TestCase
             ->actingAs($user)
             ->delete(route('bands.destroy', $band));
 
-        $response->assertRedirect(route('bands.index'));
+        $response->assertRedirect(route('dashboard'));
         $this->assertSoftDeleted($band);
     }
 

@@ -2,19 +2,16 @@
 
 namespace App\Http\Requests\Song;
 
-use App\Models\Band;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BulkStoreSongRequest extends FormRequest
 {
-    public Band $band;
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        $band = Band::findOrFail($this->route('band')->id);
-        return $band->isAdmin($this->user());
+        return $this->user()->can('update', $this->route('band'));
     }
 
     /**
@@ -26,7 +23,7 @@ class BulkStoreSongRequest extends FormRequest
             'songs' => ['required', 'array', 'min:1', "max:200"],
             'songs.*.name' => ['required', 'string', 'max:255'],
             'songs.*.duration_seconds' => ['required', 'integer', 'min:1', 'max:7200'], // max 2 hours
-            'songs.*.url' => ['nullable', 'url', 'max:2048'],
+            'songs.*.url' => ['nullable', 'url:http,https', 'max:2048'],
             'songs.*.artist' => ['nullable', 'string', 'max:255'],
         ];
     }

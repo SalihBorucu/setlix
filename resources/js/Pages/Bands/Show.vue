@@ -1,11 +1,9 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { DSButton, DSCard, DSTooltip } from '@/Components/UI'
+import { DSButton, DSCard } from '@/Components/UI'
 import ConfirmModal from '@/Components/UI/ConfirmModal.vue'
-import {onMounted, ref} from 'vue'
-import { usePage } from '@inertiajs/vue3'
-import { computed } from 'vue'
+import { ref } from 'vue'
 
 const props = defineProps({
     band: {
@@ -24,26 +22,6 @@ const props = defineProps({
 
 const showDeleteModal = ref(false)
 const showLeaveModal = ref(false)
-
-const page = usePage()
-const trial = computed(() => page.props.trial || {})
-
-onMounted(() => {
-    if (props.band.setlists_count === 1) {
-        fbq('track', 'CompleteVerification');
-    }
-})
-
-// Trial limit checks
-const canAddSongs = computed(() => {
-    if (trial.value?.isSubscribed) return true
-    return (props.band.songs_count || 0) < 10
-})
-
-const canAddSetlists = computed(() => {
-    if (trial.value?.isSubscribed) return true
-    return (props.band.setlists_count || 0) < 3
-})
 
 const deleteBand = () => {
     router.delete(route('bands.destroy', props.band.id))
@@ -190,14 +168,6 @@ const leaveBand = () => {
                                         </DSButton>
                                     </Link>
                                     <template v-if="isAdmin">
-<!--                                        <DSTooltip v-if="!canAddSongs">-->
-<!--                                            <DSButton variant="primary" size="sm" disabled>-->
-<!--                                                Add New Song-->
-<!--                                            </DSButton>-->
-<!--                                            <template #content>-->
-<!--                                                Free trial allows maximum 10 songs. Please subscribe to add more.-->
-<!--                                            </template>-->
-<!--                                        </DSTooltip>-->
                                         <Link :href="route('songs.create', { band: band.id })">
                                             <DSButton variant="primary" size="sm">
                                                 Add New Song
@@ -222,15 +192,7 @@ const leaveBand = () => {
                                         </DSButton>
                                     </Link>
                                     <template v-if="isAdmin">
-                                        <DSTooltip v-if="!canAddSetlists">
-                                            <DSButton variant="primary" size="sm" disabled>
-                                                Create New Setlist
-                                            </DSButton>
-                                            <template #content>
-                                                Free trial allows maximum 3 setlists. Please subscribe to add more.
-                                            </template>
-                                        </DSTooltip>
-                                        <Link v-else :href="route('setlists.create', { band: band.id })">
+                                        <Link :href="route('setlists.create', { band: band.id })">
                                             <DSButton variant="primary" size="sm">
                                                 Create New Setlist
                                             </DSButton>
@@ -240,23 +202,6 @@ const leaveBand = () => {
                             </div>
                         </div>
 
-<!--                        &lt;!&ndash; Upcoming Shows &ndash;&gt;-->
-<!--                        <div class="h-full rounded-lg border border-neutral-200 p-6">-->
-<!--                            <div class="flex items-center justify-between">-->
-<!--                                <h4 class="text-base font-medium text-neutral-900">Upcoming Shows</h4>-->
-<!--                                <span class="text-2xl font-semibold text-neutral-900">0</span>-->
-<!--                            </div>-->
-<!--                            <p class="mt-1 text-sm text-neutral-500">Coming soon</p>-->
-<!--                        </div>-->
-
-<!--                        &lt;!&ndash; Statistics &ndash;&gt;-->
-<!--                        <div class="h-full rounded-lg border border-neutral-200 p-6">-->
-<!--                            <div class="flex items-center justify-between">-->
-<!--                                <h4 class="text-base font-medium text-neutral-900">Statistics</h4>-->
-<!--                                <span class="text-2xl font-semibold text-neutral-900">-</span>-->
-<!--                            </div>-->
-<!--                            <p class="mt-1 text-sm text-neutral-500">Coming soon</p>-->
-<!--                        </div>-->
                     </div>
                 </div>
             </DSCard>

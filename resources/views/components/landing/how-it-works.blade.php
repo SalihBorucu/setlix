@@ -2,10 +2,10 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center">
             <h2 class="text-3xl font-extrabold text-gray-900 sm:text-4xl">
-                Your Band's Entire Setlist—Organized & Gig-Ready
+                What It Does
             </h2>
             <p class="mt-4 text-lg text-gray-500">
-                Forget endless paper printouts. Setlix keeps your setlists, song notes, and documents together, so your band is always on the same page.
+                Setlix keeps your setlists, song notes and documents together, so the whole band is on the same page.
             </p>
         </div>
 

@@ -2,10 +2,9 @@
 <section class="py-16 bg-white">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <h2 class="text-3xl font-extrabold text-gray-900 sm:text-4xl mb-2">
-            ❤️ Trusted by Musicians
+            ❤️ Bands Who Use It
         </h2>
-        <p class="text-lg text-sky-700 font-semibold mb-8">Hear From Bands Who Use Setlix</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-8">
             <!-- Testimonial 1 -->
             <div class="bg-sky-50 rounded-lg shadow p-6 flex flex-col items-center">
                 <img src="/images/tbb-square.png" alt="The Barefoot Bandit" class="w-20 h-20 rounded-full mb-4 object-cover bg-gray-200" />

@@ -15,33 +15,16 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
-     * Determine the current asset version.
-     */
-    public function version(Request $request): ?string
-    {
-        return parent::version($request);
-    }
-
-    /**
      * Define the props that are shared by default.
      *
      * @return array<string, mixed>
      */
     public function share(Request $request): array
     {
-        $user = $request->user();
-        
-        // Get the user's first band if they're in trial
-        $trialBandId = null;
-        if ($user && $user->is_trial) {
-            $firstBand = $user->bands()->first();
-            $trialBandId = $firstBand ? $firstBand->id : null;
-        }
-
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $user,
+                'user' => $request->user()?->only(['id', 'name', 'email', 'email_verified_at']),
             ],
             'flash' => [
                 'message' => fn () => $request->session()->get('message'),
@@ -49,14 +32,7 @@ class HandleInertiaRequests extends Middleware
                 'info' => fn () => $request->session()->get('info'),
                 'success' => fn () => $request->session()->get('success'),
             ],
-            'trial' => $user ? [
-                'isInTrial' => $user->isInTrialPeriod(),
-                'remainingDays' => $user->getRemainingTrialDays(),
-                'limitReached' => session('trial_limit_reached', false),
-                'limitMessage' => session('trial_limit_message', ''),
-                'isSubscribed' => !$user->is_trial,
-                'bandId' => $trialBandId,
-            ] : null,
+            'supportUrl' => config('app.support_url'),
         ];
     }
 }

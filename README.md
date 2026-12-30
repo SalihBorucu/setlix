@@ -27,7 +27,7 @@ A modern web application for bands to manage their setlists, songs, and performa
 
 ### Backend
 - PHP 8.2
-- Laravel 11
+- Laravel 12
 - MySQL
 - Docker
 
@@ -97,8 +97,6 @@ Run the test suite:
 # PHP tests
 docker compose exec app php artisan test
 
-# JavaScript tests
-npm run test
 ```
 
 ## 👤 Default Test Account

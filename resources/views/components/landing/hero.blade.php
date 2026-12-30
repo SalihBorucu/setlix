@@ -8,17 +8,17 @@
                         <span class="block text-sky-500">No More Chaos.</span>
                     </h1>
                     <p class="mt-3 text-base text-gray-500 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
-                        Tired of printing new setlists for every gig, only to lose them or spill beer on them? With Setlix, your setlists, notes, and lyrics are always in one place—accessible on any device, anytime.
+                        Tired of printing new setlists for every gig, only to lose them or spill beer on them? Setlix is a free app that keeps your band's setlists, notes and lyrics in one place, on any device.
                     </p>
                     <div class="mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
                         <div class="rounded-md shadow">
                             <a href="{{ route('register') }}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-sky-500 hover:bg-sky-600 md:py-4 md:text-lg md:px-10">
-                                Start Your Free Trial
+                                Create a Free Account
                             </a>
                         </div>
                     </div>
                     <p class="mt-4 text-sm text-gray-500">
-                        Start with a free trial for 1 band. Try all features with limited members, songs, and setlists.
+                        No trial, no paid plan, no card. Just free.
                     </p>
                 </div>
             </main>
@@ -26,7 +26,7 @@
     </div>
     <div class="lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2">
         <img class="w-full object-cover sm:h-72 md:h-96 lg:w-[750px] lg:h-full lg:ml-10"
-             src="{{ asset('images/hero-image.png') }}"
+             src="{{ asset('images/hero-image.jpg') }}"
              alt="A worn-out, beer-stained paper setlist next to a clean, digital Setlix setlist on a phone/tablet">
     </div>
 </section>
