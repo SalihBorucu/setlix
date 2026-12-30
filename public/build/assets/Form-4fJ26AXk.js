@@ -1,0 +1,1 @@
+import{o as t,c as o,l as r,d as m}from"./app-Bk3ti1M3.js";const l={__name:"Form",emits:["submit"],setup(n){return(e,s)=>(t(),o("form",{onSubmit:s[0]||(s[0]=m(a=>e.$emit("submit"),["prevent"])),class:"space-y-6"},[r(e.$slots,"default")],32))}};export{l as _};
